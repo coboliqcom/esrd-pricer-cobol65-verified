@@ -1,26 +1,28 @@
 # 🏛️ CMS Medicare ESRD PPS Pricer on IBM Enterprise COBOL 6.5.0
 > **Federal Production Release 2021.2 — Live Bare-Metal IBM z/OS Compilation & Ground Truth Forensic Anatomy**
 
-[![Mainframe Host](https://img.shields.io/badge/IBM%20z%2FOS-V2R5%20(z16)-002D62?style=flat&logo=ibm)](file:///d:/cobol/esrd_pricer_cobol65_verified)
-[![Compiler](https://img.shields.io/badge/Enterprise%20COBOL-v6.5.0%20(P260922)-blue?style=flat)](file:///d:/cobol/esrd_pricer_cobol65_verified)
-[![ESCAL212 Status](https://img.shields.io/badge/ESCAL212-RETCODE%20CC%200004%20(0%20Errors)-success?style=flat)](file:///d:/cobol/esrd_pricer_cobol65_verified/spool/JOB07697_ESCAL212_SYSPRINT.txt)
-[![ESDRV212 Status](https://img.shields.io/badge/ESDRV212-RETCODE%20CC%200004%20(0%20Errors)-success?style=flat)](file:///d:/cobol/esrd_pricer_cobol65_verified/spool/JOB07705_ESDRV212_SYSPRINT.txt)
+[![Mainframe Host](https://img.shields.io/badge/IBM%20z%2FOS-V2R5%20(z16)-002D62?style=flat&logo=ibm)](https://github.com/coboliqcom/esrd-pricer-cobol65-verified)
+[![Compiler](https://img.shields.io/badge/Enterprise%20COBOL-v6.5.0%20(P260922)-blue?style=flat)](https://github.com/coboliqcom/esrd-pricer-cobol65-verified)
+[![ESCAL212 Status](https://img.shields.io/badge/ESCAL212-RETCODE%20CC%200004%20(0%20Errors)-success?style=flat)](spool/JOB07697_ESCAL212_SYSPRINT.txt)
+[![ESDRV212 Status](https://img.shields.io/badge/ESDRV212-RETCODE%20CC%200004%20(0%20Errors)-success?style=flat)](spool/JOB07705_ESDRV212_SYSPRINT.txt)
 
 ---
 
-## 📌 1. Kontekst Rynkowy: Złudzenie AI („SAP zwalnia 10 tys. osób”) vs Twarda Prawda w Kodzie
+## 📌 1. Industry Context: The AI Migration Illusion vs Real-World Ground Truth
 
-W listopadzie 2026 roku giganci technologiczni (m.in. SAP ogłaszający redukcję do 10 000 etatów pod hasłem *"stawiania na Business AI"*) forsują narrację, że generatywne modele LLM i chmurowe transpilery automatycznie przepiszą miliony linii legacy systemów ERP, bankowych i rządowych do czystej chmury.
+Across the IT industry, enterprise narratives claim that generative AI models (LLMs) and off-the-shelf cloud transpilers can automatically convert decades of legacy enterprise code into modern cloud-native architectures in weeks.
 
-To repozytorium stanowi **empiryczny, laboratoryjny dowód na to, dlaczego naiwne podejście AI („vibe-coding”) oraz ręczne przepisywanie legacy na Javę/C# prowadzi do katastrofy finansowej i compliance**.
+This repository serves as **empirical, laboratory-grade proof of why naive migration approaches fail and why legacy core logic behaves the way it does**.
 
-Przetestowaliśmy oryginalny, produkcyjny kod federalnego systemu **Medicare ESRD (End-Stage Renal Disease Prospective Payment System Pricer Release 2021.2)**, odpowiadający za wycenę dializ nerkowych dla milionów pacjentów w USA. Kod ten został skompilowany na żywym procesorze mainframe (**IBM z/OS, Dallas Host, IP `204.90.115.200:10443`**) przy użyciu najnowszego kompilatora **IBM Enterprise COBOL for z/OS Version 6.5.0 (wrzesień 2026: `P260922`)**.
+We tested original, federal production source code from the **Centers for Medicare & Medicaid Services (CMS)**: the **End-Stage Renal Disease (ESRD) Prospective Payment System (PPS) Pricer (Release 2021.2)**, responsible for calculating billions of dollars in dialysis reimbursement claims across the United States. 
+
+The code was compiled on a live mainframe (**IBM z/OS Dallas Host, port 10443**) running the latest **IBM Enterprise COBOL for z/OS Version 6.5.0 (September 2026 build: `P260922`)**.
 
 ---
 
-## 🔬 2. Anatomia Kodu: Dlaczego Legacy COBOL to „Arkusz w Pamięci RAM”, a nie Obiektowy Soft
+## 🔬 2. Forensic Anatomy: Legacy COBOL is an "In-Memory RAM Spreadsheet", Not an OOP Application
 
-W nagłówku modułu [`app/cbl/ESCAL212.cbl`](file:///d:/cobol/esrd_pricer_cobol65_verified/app/cbl/ESCAL212.cbl#L35) znajduje się autentyczna adnotacja inżyniera rządowego CMS:
+In the header comments of [`app/cbl/ESCAL212.cbl`](app/cbl/ESCAL212.cbl#L35), the original federal CMS engineer documented the calculation methodology:
 ```cobol
 003500* THIS METHOD WAS VERIFIED VIA TEDIOUS EXCEL SPREADSHEET CALCULATIONS *
 004400* I DISCOVERED BY ACCIDENT THAT BOB CHRISTY NEGLECTED TO ACCOUNT FOR 
@@ -28,29 +30,33 @@ W nagłówku modułu [`app/cbl/ESCAL212.cbl`](file:///d:/cobol/esrd_pricer_cobol
 004600* CAN BE DELIVERED TO THE FISCAL INTERMEDIARIES ON TIME...
 ```
 
-Kod ten:
-1. **Nie posiada obiektów, klas ani serwisów:** To czysta manipulacja buforem pamięci RAM (`memset` / `memcpy`).
-2. **Płaskie tabele wage-indexów w ciągach bajtowych:** W module [`app/cbl/ESDRV212.cbl`](file:///d:/cobol/esrd_pricer_cobol65_verified/app/cbl/ESDRV212.cbl#L4668) tabele współczynników płacowych nie są bazą danych ani plikiem JSON, lecz płaskimi 32-bajtowymi literałami `VALUE '00308050004083170050778900607491'`, ciętymi za pomocą `MOVE` i indeksów przesunięć.
-3. **Brak zasad BHP:** Kod nie używa `ON SIZE ERROR`. Przy przepełnieniach arytmetycznych polega na fizycznym ucinaniu starszych cyfr przez architekturę sprzętową S/360.
+This production code reveals fundamental truths about legacy systems:
+1. **Zero Object-Oriented Abstraction:** Logic operates directly on byte buffers (`memset` / `memcpy`), with no classes, factory patterns, or database wrappers during claim execution.
+2. **Flat In-Memory Wage-Index Tables:** In [`app/cbl/ESDRV212.cbl`](app/cbl/ESDRV212.cbl#L4668), CBSA geographic wage adjustment tables are not SQL databases or JSON files. They are flat 32-byte literal strings:
+   ```cobol
+   05 PIC X(32) VALUE '00308050004083170050778900607491'.
+   ```
+   The driver slices these strings in RAM using byte offsets and `MOVE` operations (bytes 0–3 for CBSA code `0030`, bytes 4–7 for wage factor `0.8050` with scale `V9(4)`).
+3. **Absence of Defensive Arithmetic Boundaries:** The program contains zero `ON SIZE ERROR` statements. It relies strictly on hardware truncation of most-significant digits in System/360 architecture when temporary registers overflow.
 
 ---
 
-## 💥 3. Droga Przez Mękę: 4 Pułapki, Które Pokonaliśmy na Żywym z/OS
+## 💥 3. The Ordeal: 4 Bare-Metal Traps Overcome on IBM Enterprise COBOL 6.5
 
-Kompilacja tego kodu na nowoczesnym kompilatorze **Enterprise COBOL 6.5 (opartym na backendzie LLVM/W-Code)** wyłożyła się trzykrotnie, zanim uzyskaliśmy poprawny kod binarny:
+Compiling this vintage federal code on a modern compiler featuring an **LLVM/W-Code optimization backend** triggered three consecutive failures before clean binary generation was achieved:
 
-| # | Objaw / Błąd na z/OS | Przyczyna Źródłowa (Root Cause) | Rozwiązanie CobolIQ |
+| # | Symptom / Failure on z/OS | Root Cause | CobolIQ Engineering Resolution |
 |---|---|---|---|
-| **1** | **Podwojone puste linie w PDS** | Wysłanie tekstu z Windowsa z końcami linii `\r\n` przez z/OSMF REST API powodowało, że z/OS traktował `\r` jako koniec wiersza, a `\n` jako kolejny pusty rekord FB-80. | Skrypt normalizacyjny: każdy wiersz dopełniony spacjami do 80 znaków (`.ljust(80)[:80]`) i łączony wyłącznie pojedynczym `\n` (LF). |
-| **2** | **`ABEND U4093 REASON=0000001C`** | Domyślny region pamięci zadania JES2 (4 MB) był zbyt mały dla 64-bitowego silnika kompilatora Enterprise COBOL 6.5. Kompilator nie mógł zaalokować 31-bitowej sterty Language Environment (LE). | Jawne dodanie `REGION=0M` na karcie zadania: `//COB EXEC PGM=IGYCRCTL,REGION=0M`. |
-| **3** | **`ABEND S722` (Spool Overflow)** | Rozwinięcie tabel CBSA w `ESDRV212` generuje 6 908 linii. Opcja kompilatora `SOURCE` wypluła ponad 10 000 linii listingów, przekraczając limit wydruku JES2. | Wyciszenie drukowania listingów płaskich struktur danych: `PARM='...,NOSOURCE,NOXREF,NOMAP'`. |
-| **4** | **Potencjalny dryf obliczeniowy LLVM** | Domyślne optymalizatory LLVM stosują wektoryzację SIMD i przekształcenia algebraiczne, co niszczy obcinanie bajtowe z lat 70. | **Wymuszenie sprzętowego skafandra ochronnego IBM:** `ARITH(COMPAT)` + `TRUNC(STD)` + `DISPSIGN(COMPAT)` + `NUMPROC(NOPFD)`. |
+| **1** | **Interleaved Empty Records in PDS** | Uploading source text with Windows CRLF (`\r\n`) line breaks caused the z/OSMF REST API to interpret `\r` as an end-of-record and `\n` as an additional empty 80-byte record in the FB-80 dataset. | Enforced in-memory normalization: every line padded with spaces to exactly 80 columns (`.ljust(80)[:80]`) and concatenated strictly with single `\n` (LF) delimiters. |
+| **2** | **`ABEND U4093 REASON=0000001C`** | The default JES2 job region size (4 MB) was insufficient for the 64-bit Enterprise COBOL 6.5 compiler engine, exhausting 31-bit Language Environment (LE) heap/stack storage. | Explicitly allocated unconstrained region on the JCL `EXEC` card: `//COB EXEC PGM=IGYCRCTL,REGION=0M`. |
+| **3** | **`ABEND S722` (JES2 Spool Line Limit)** | Expanding CBSA wage-index copybooks in `ESDRV212` yields **6,908 source lines**. Default compiler `SOURCE` options produced over 10,000 lines of print listings, exceeding the JES2 installation spool limit. | Silenced compiler listing dumps for static tables: `PARM='...,NOSOURCE,NOXREF,NOMAP'` and set `/*JOBPARM LINES=50`. |
+| **4** | **LLVM Optimization & Arithmetic Drift** | Modern LLVM optimization passes apply algebraic reassociation, vectorization, and standard binary truncation, breaking 40-year-old packed-decimal assumptions. | **Engaged IBM Hardware-Emulation Flags:** `ARITH(COMPAT)` + `TRUNC(STD)` + `DISPSIGN(COMPAT)` + `NUMPROC(NOPFD)` to force the modern processor to emulate 1964 System/360 math. |
 
 ---
 
-## 📊 4. Wyniki Weryfikacji (Spool JES2)
+## 📊 4. Live z/OS Verification Logs (JES2 Spool Output)
 
-### A. Moduł Obliczeniowy `ESCAL212` (Job ID: `JOB07697`)
+### A. Calculation Subroutine `ESCAL212` (Job ID: `JOB07697`)
 ```text
 1PP 5655-EC6 IBM Enterprise COBOL for z/OS  6.5.0 P260922       ESCAL212  Date 11/27/2026
 ...
@@ -67,9 +73,9 @@ Printed:       1                          1
 End of compilation 1,  program ESCAL212,  highest severity 4.
 Return code 4
 ```
-👉 Pełny log ze z/OS: [`spool/JOB07697_ESCAL212_SYSPRINT.txt`](file:///d:/cobol/esrd_pricer_cobol65_verified/spool/JOB07697_ESCAL212_SYSPRINT.txt)
+👉 Full raw spool listing: [`spool/JOB07697_ESCAL212_SYSPRINT.txt`](spool/JOB07697_ESCAL212_SYSPRINT.txt)
 
-### B. Moduł Dyspozytora `ESDRV212` (Job ID: `JOB07705`)
+### B. Master Driver Subroutine `ESDRV212` (Job ID: `JOB07705`)
 ```text
 1PP 5655-EC6 IBM Enterprise COBOL for z/OS  6.5.0 P260922       ESDRV212  Date 11/27/2026
 ...
@@ -83,32 +89,42 @@ LineID  Message code  Library phase message text
 End of compilation 1,  program ESDRV212,  highest severity 4.
 Return code 4
 ```
-👉 Pełny log ze z/OS: [`spool/JOB07705_ESDRV212_SYSPRINT.txt`](file:///d:/cobol/esrd_pricer_cobol65_verified/spool/JOB07705_ESDRV212_SYSPRINT.txt)
+👉 Full raw spool listing: [`spool/JOB07705_ESDRV212_SYSPRINT.txt`](spool/JOB07705_ESDRV212_SYSPRINT.txt)
 
 ---
 
-## 🗂️ 5. Indeks Zasobów Repozytorium
+## 🗂️ 5. Repository File Index
 
-| Ścieżka Pliku | Typ | Opis |
+| File Path | Type | Description |
 |---|---|---|
-| [`app/cbl/ESCAL212.cbl`](file:///d:/cobol/esrd_pricer_cobol65_verified/app/cbl/ESCAL212.cbl) | COBOL Source | Główny silnik kalkulacyjny Medicare ESRD (2 253 linie). |
-| [`app/cbl/ESDRV212.cbl`](file:///d:/cobol/esrd_pricer_cobol65_verified/app/cbl/ESDRV212.cbl) | COBOL Source | Główny driver i dyspozytor rocznych kalkulatorów (1 166 linii, 6 908 po rozwinięciu). |
-| [`app/cpy/RTCCPY.cpy`](file:///d:/cobol/esrd_pricer_cobol65_verified/app/cpy/RTCCPY.cpy) | Copybook | Definicje kodów powrotu Return Codes (83 linie). |
-| [`app/cpy/WAGECPY.cpy`](file:///d:/cobol/esrd_pricer_cobol65_verified/app/cpy/WAGECPY.cpy) | Copybook | Rekordy stawek MSA (43 linie). |
-| [`app/cpy/BILLCPY.cpy`](file:///d:/cobol/esrd_pricer_cobol65_verified/app/cpy/BILLCPY.cpy) | Copybook | Rekord wejściowo-wyjściowy rachunku pacjenta `BILL-NEW-DATA` (265 linii). |
-| [`app/cpy/ESBUN210.cpy`](file:///d:/cobol/esrd_pricer_cobol65_verified/app/cpy/ESBUN210.cpy) | Copybook | Płaska tablica Bundled CBSA Wage Index (2 744 linie). |
-| [`app/cpy/ESCOM151.cpy`](file:///d:/cobol/esrd_pricer_cobol65_verified/app/cpy/ESCOM151.cpy) | Copybook | Płaska tablica Composite CBSA Wage Index (2 016 linii). |
-| [`app/cpy/ESWRT151.cpy`](file:///d:/cobol/esrd_pricer_cobol65_verified/app/cpy/ESWRT151.cpy) | Copybook | Płaska tablica MSA Wage Adjusted Rates (441 linii). |
-| [`app/cpy/DSCNTRL.cpy`](file:///d:/cobol/esrd_pricer_cobol65_verified/app/cpy/DSCNTRL.cpy) | Copybook | Kontrola wersji i przełącznik środowiskowy Mainframe vs PC (124 linie). |
-| [`jcl/COMPILE_ESCAL212.jcl`](file:///d:/cobol/esrd_pricer_cobol65_verified/jcl/COMPILE_ESCAL212.jcl) | JES2 JCL | Wzorcowy strumień kompilacji z opcjami `REGION=0M` i `ARITH(COMPAT)`. |
-| [`jcl/COMPILE_ESDRV212.jcl`](file:///d:/cobol/esrd_pricer_cobol65_verified/jcl/COMPILE_ESDRV212.jcl) | JES2 JCL | Wzorcowy strumień kompilacji z wyciszeniem `NOSOURCE` dla ochrony limitów SPOOL-a. |
-| [`spool/JOB07697_ESCAL212_SYSPRINT.txt`](file:///d:/cobol/esrd_pricer_cobol65_verified/spool/JOB07697_ESCAL212_SYSPRINT.txt) | Spool Output | Surowy wydruk z kompilatora IBM Enterprise COBOL 6.5.0 (`CC 0004`). |
-| [`spool/JOB07705_ESDRV212_SYSPRINT.txt`](file:///d:/cobol/esrd_pricer_cobol65_verified/spool/JOB07705_ESDRV212_SYSPRINT.txt) | Spool Output | Surowy wydruk z kompilatora IBM Enterprise COBOL 6.5.0 (`CC 0004`). |
+| [`app/cbl/ESCAL212.cbl`](app/cbl/ESCAL212.cbl) | COBOL Source | Core Medicare ESRD PPS calculation engine (2,253 lines). |
+| [`app/cbl/ESDRV212.cbl`](app/cbl/ESDRV212.cbl) | COBOL Source | Main driver and annual version dispatcher (1,166 lines, 6,908 expanded). |
+| [`app/cpy/RTCCPY.cpy`](app/cpy/RTCCPY.cpy) | Copybook | Return Code definitions (83 lines). |
+| [`app/cpy/WAGECPY.cpy`](app/cpy/WAGECPY.cpy) | Copybook | MSA wage-adjusted base rate record definitions (43 lines). |
+| [`app/cpy/BILLCPY.cpy`](app/cpy/BILLCPY.cpy) | Copybook | Patient claim input/output record `BILL-NEW-DATA` (265 lines). |
+| [`app/cpy/ESBUN210.cpy`](app/cpy/ESBUN210.cpy) | Copybook | Bundled CBSA wage index static memory table (2,744 lines). |
+| [`app/cpy/ESCOM151.cpy`](app/cpy/ESCOM151.cpy) | Copybook | Composite CBSA wage index static memory table (2,016 lines). |
+| [`app/cpy/ESWRT151.cpy`](app/cpy/ESWRT151.cpy) | Copybook | MSA wage-adjusted rate static memory table (441 lines). |
+| [`app/cpy/DSCNTRL.cpy`](app/cpy/DSCNTRL.cpy) | Copybook | Environment switcher (Mainframe vs Micro Focus PC) (124 lines). |
+| [`jcl/COMPILE_ESCAL212.jcl`](jcl/COMPILE_ESCAL212.jcl) | JES2 JCL | Production compilation JCL specifying `REGION=0M` and `ARITH(COMPAT)`. |
+| [`jcl/COMPILE_ESDRV212.jcl`](jcl/COMPILE_ESDRV212.jcl) | JES2 JCL | Production compilation JCL with `NOSOURCE` suppression preventing `S722` abends. |
+| [`spool/JOB07697_ESCAL212_SYSPRINT.txt`](spool/JOB07697_ESCAL212_SYSPRINT.txt) | Spool Output | Raw compiler SYSPRINT listing on IBM Enterprise COBOL 6.5.0 (`CC 0004`). |
+| [`spool/JOB07705_ESDRV212_SYSPRINT.txt`](spool/JOB07705_ESDRV212_SYSPRINT.txt) | Spool Output | Raw compiler SYSPRINT listing on IBM Enterprise COBOL 6.5.0 (`CC 0004`). |
 
 ---
 
-## ⚖️ 6. Przewaga CobolIQ (CodeTruth vs Vibe-Coding)
+## ⚖️ 6. The Architectural Takeaway: Recompiling vs Modernizing
 
-Wnioski dla modernizacji systemów enterprise:
-1. **Naiwne LLMy polegną:** Żaden ogólny model AI bez znajomości bajtowych reguł `MOVE` i sprzętowego ucinania cyfr w `TRUNC(STD)` nie odtworzy poprawnie algebry tego systemu.
-2. **CobolIQ CodeTruth:** Nasz parser AST i silnik NBE Rules redukują te 6 908 linii proceduralnego kodu do **zamkniętej, bezalokacyjnej formuły matematycznej w Safe Rust / C++**, która wykonuje się w 0.001 ms z zachowaniem 100% parzystości centowej zgodnej z Federal Register.
+There is a massive distinction in enterprise IT between:
+1. **In-Place Compiler Recompilation (V4 $\to$ V6 on z/OS):**  
+   The code stays on the same z/Architecture hardware, where IBM spent millions of dollars building backward-compatibility compiler options (`ARITH(COMPAT)`, `TRUNC(STD)`). Even here, latent bugs and unaligned memory overlays frequently emerge.
+2. **Off-Host Modernization (COBOL $\to$ Java / Cloud Microservices):**  
+   Translating this logic into generic Java `BigDecimal` or Python without understanding System/360 byte truncation rules inevitably introduces rounding errors (penny drift) and unhandled edge cases on Day 1.
+
+**CobolIQ / DecodeIQ CodeTruth Engine** extracts the deterministic algebraic specification directly from the abstract syntax tree (AST), synthesizing zero-allocation, mathematically verified safe implementations in Safe Rust (`#![forbid(unsafe_code)]`) or C++ with bit-level parity.
+
+---
+
+### 🛡️ Attribution & Licensing
+- **Source Code Origin:** United States Department of Health and Human Services (HHS) / Centers for Medicare & Medicaid Services (CMS). Public domain software (United States Government Work).
+- **Forensic Verification & Mainframe Test Execution:** CobolIQ / DecodeIQ Systems Engineering Team.
